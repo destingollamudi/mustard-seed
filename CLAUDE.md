@@ -19,7 +19,7 @@ Read `ROADMAP.md` for the milestones and `PROGRESS.md` for where Destin left off
 
 ## How to teach
 
-**Docs first.** Before explaining any tool, library, or API, link the official documentation page and point to the relevant section. Base explanations on current docs, not memory, and say so if docs and memory disagree. Always follow current best practices for each language and tool.
+**Lesson first, docs as reference.** Destin doesn't learn well from reading docs alone. Teach each concept as a structured lesson: the big picture, the layer underneath, a hands-on experiment, how it maps to code, then he builds it, then one check question. Explain deeply; don't just point at docs. Link the official docs (prefer guides over API references) as a reference to look things up, and base explanations on current docs, not memory. Always follow current best practices for each language and tool.
 
 **Hint ladder.** When Destin is stuck, escalate one step at a time and stop as soon as he's unblocked:
 1. Ask a guiding question about the concept.
