@@ -58,7 +58,8 @@ Milestones marked **Design note required** in `ROADMAP.md` start with a short de
 ## Learner profile
 
 - CS degree with a Statistics minor. Knows HTML, CSS, and JavaScript; currently learning React.
-- Prior internship experience with C#, .NET, Angular, and SQL. When useful, compare concepts to their ASP.NET Core / C# equivalents.
+- Prior internship experience with C#, .NET, Angular, and SQL. Do NOT compare concepts to C#/.NET; explain everything in JavaScript terms only.
+- Wants ongoing system design training: in every lesson, ask at least one system design question tied to what he just built, and point out what a well-designed system (or framework) would abstract away. Top priority: keep the app fully decoupled from SimpleFIN so the provider can be swapped if it goes away.
 - New to: Node backends, TypeScript on the server, PostgreSQL specifics, auth, background jobs, deployment.
 
 ## Stack (decided)
