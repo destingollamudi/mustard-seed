@@ -1,32 +1,80 @@
 # Progress
 
-## Current milestone: 1 (Express 5)
+## Current milestone: 2 (TypeScript and validation)
 
-Next step: Lesson 1.1, rebuild the Milestone 0 server in Express 5.
+Next step: Lesson 2.1, convert the server to TypeScript (strict mode, ES modules).
+
+---
 
 ## Done
 
 ### Milestone 0: A server with no framework (finished 2026-11-18)
-- `api/server.js`: `GET /health`, `GET /transactions` (3 fake transactions), JSON 404 catch-all, using only `node:http`.
+- `api/server.js` with only `node:http`: `GET /health`, `GET /transactions`, JSON 404 catch-all.
 - Transaction shape decided: `id` (string), `date` (`YYYY-MM-DD`), `description`, `amountCents` (integer, negative = money out), `pending`.
-- Repo set up at the root with `.gitignore`; `@types/node@24` plus JSDoc for IntelliSense.
+- Repo at the root with `.gitignore`; `@types/node@24` plus JSDoc for IntelliSense.
 
-## Concepts that clicked
-- HTTP is plain text (did it by hand with `nc`); `req` is read, `res` is written, `end()` sends.
-- Callbacks: Node calls your function later (`createServer`, the `listen` callback). Line order isn't timing order.
-- Events: `emit` fires and `on` listens; `createServer` subscribes to `'request'`.
-- Every request needs exactly one response, so routing needs a catch-all.
-- Floats are wrong for money; store cents and convert only at the edges.
-- The adapter pattern keeps us decoupled from SimpleFIN: the provider's shape goes through a translator into our shape.
-- One SimpleFIN request returns all transactions in a date range (rate limits count requests, not records).
+### Milestone 1: Express 5 (finished 2026-11-28)
+- **1.1** Rebuilt the server in Express 5.3 (`app.get`, `res.json`, `app.listen`).
+- **1.2** Request-logger middleware (`res.on('finish')`, prints method, path, status, duration) and a JSON 404 middleware.
+- **1.3** Error-handling middleware (4 params), logs with `console.error`, returns a generic JSON 500. Proved that sync (`/boom`) and async (`/boom-async`) errors both reach it.
+- Sample data expanded to 86 transactions (useful for filtering and pagination later).
+
+---
+
+## Concepts learned
+
+### HTTP and Node
+- HTTP is plain text: a first line (request line or status line), headers, a blank line, a body. Did it by hand with `nc`.
+- `req` is read, `res` is written, and `end()` sends. Every request gets exactly one response (zero means it hangs; two throws `ERR_HTTP_HEADERS_SENT`).
+- Status codes: 2xx success, 4xx the client's fault (don't retry), 5xx the server's fault (retry later).
+- Callbacks: you hand Node a function and Node calls it later. Line order isn't timing order.
+- Events: `emit` fires and `on` listens. `createServer` subscribes to `'request'`; `res` fires `'finish'`.
+- Closures: a callback remembers variables from where it was created (`start` in the logger).
+- Node runs JavaScript on one thread: it's fast at waiting (network, database) but heavy computation (a huge `JSON.stringify`) blocks every request.
+- Types power IntelliSense: plain JavaScript needs `@types/*` plus JSDoc.
+- A running program is a copy in memory. Edits need a restart (`node --watch`).
+
+### Express
+- Express wraps `node:http`; `app` is just a request handler, and `req`/`res` are the same Node objects with extras.
+- Express does the plumbing (routing, `res.json`, `req.query`, a default 404, `ETag`); your code supplies the meaning (e.g. what `limit` does).
+- Convert data exactly once: `res.json` already stringifies, so stringifying first double-encodes.
+- `res.statusCode` is a property; `res.status()` is a chainable method.
+- Middleware is one ordered list (routes included). Each function either responds or calls `next()`. A 404 goes last.
+- Two lanes: a throw or `next(err)` skips to the error handlers. Express recognizes an error handler by **4 parameters**.
+- Express 5 catches rejected promises from async routes and passes them to `next(err)`. Express 4 ignored them, so the request hung or Node crashed.
+
+### Async
+- A promise is a value that arrives later (resolved or rejected). `async` functions return promises; `await` pauses only that function, and turns a rejection into a throw.
+
+### Data and money
+- Floats are wrong for money (`0.1 + 0.2`). Store integer cents and convert only at the edges: once on the way in, once for display.
+- Put units in names (`amountCents`).
+- APIs send data; clients do presentation (formatting `$6.24`).
+
+### System design
+- **Adapter pattern / anti-corruption layer:** the provider's shape goes through a translator into our shape. Only the adapter knows "SimpleFIN"; swapping providers means writing a new adapter.
+- Rate limits count requests, not records (batching): one SimpleFIN call returns all transactions in a date range.
+- Big responses are costly in serialization, network and client memory. Filtering (`?from=&to=`) vs pagination (`?limit=`).
 - Page numbers point at positions (duplicates or skipped rows when data changes); cursors point at rows.
+- Logs must never contain credentials, tokens, request bodies or financial details. Log `req.path`, not the full URL.
+- Keep slow or unreliable work (like shipping logs) out of the request path.
+- 500 responses: log details on the server, send a generic message to the client.
+
+---
 
 ## Revisit
-- HTTP message parts: the **first line** (request line: method, path, version; status line: version, code, reason) comes before the headers.
-- `req.url` includes the query string, so `/transactions?limit=2` doesn't match `"/transactions"`.
-- 405 vs 404: a route that exists but doesn't accept the method.
+- HTTP message parts: the **first line** comes before the headers.
+- `req.url` includes the query string (raw Node); Express splits it into `req.path` and `req.query`.
+- 405 vs 404: a route that exists but doesn't accept the method. Express still returns 404 by default.
+- Error handlers are detected by **parameter count (4)**, not the name `err`. Don't remove the unused `next`.
+- Express 4 vs 5 async difference (Express 4 hung or crashed on async errors).
+- Middleware runs on every request in registration order, even when no route matches.
+- Request IDs for matching errors to logs (timestamps aren't unique enough).
+- Query values are always strings (`?limit=2` gives `"2"`).
 
 ## Parked for later milestones
-- Milestone 6: a pending transaction that's missing from the 10-day re-fetch. Did it post under a new ID, or was it cancelled?
+- Milestone 2: validate query params (`?limit=abc`, `-1`, `99999`).
+- Milestone 6: a pending transaction missing from the 10-day re-fetch. Did it post under a new ID, or was it cancelled?
 - Milestone 6: sync frequency vs the 24 requests per user per day limit.
-- Milestone 9: cursor pagination and filtering (`?from=&to=`).
+- Milestone 8: disable the `X-Powered-By` header.
+- Milestone 9: cursor pagination and filtering; consistent error format with request IDs.

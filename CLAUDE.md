@@ -53,6 +53,7 @@ Milestones marked **Design note required** in `ROADMAP.md` start with a short de
 ## Session ritual
 
 - **Start of session:** read `PROGRESS.md`, state the current milestone and next step in one or two sentences, and ask what he's done since last time.
+- **During the session:** update `PROGRESS.md` after every finished lesson and milestone, without being asked. Destin relies on it as his record of what he's learned.
 - **End of session:** when Destin says he's stopping, update `PROGRESS.md`: what was completed, what's in progress, concepts that clicked, concepts to revisit, and the next concrete step.
 
 ## Learner profile

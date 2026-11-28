@@ -210,6 +210,10 @@ const exampleTransactions = [
   { id: "200", date: "2026-11-23", description: "Publix Store #67", amountCents: -3456, pending: true }
 ];
 
+async function getBalance(){
+  throw new Error("DB is down!");
+}
+
 const app = express();
 
 app.use((req, res, next) => {
@@ -219,6 +223,15 @@ app.use((req, res, next) => {
     console.log(`${req.method} ${req.path} ${res.statusCode} ${duration}ms`);
   });
   next();
+})
+
+app.get('/boom', (req, res) => {
+  throw new Error("sync boom");
+})
+
+app.get('/boom-async', async (req, res) => {
+  const funcCallRes = await getBalance();
+  res.json({ balance: funcCallRes });
 })
 
 app.get('/health', (req, res) => {
@@ -231,6 +244,11 @@ app.get('/transactions', (req, res) => {
 
 app.use((req, res, next)=>{
   res.status(404).json({ error: "Not found"});
+})
+
+app.use((err, req, res, next)=> {
+  console.error("Error: ", err);
+  res.status(500).json({ error: "Internal server error"});
 })
 
 app.listen(3000, ()=>{console.log("Listening on port 3000")})
