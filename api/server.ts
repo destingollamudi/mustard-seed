@@ -1,6 +1,14 @@
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 
-const exampleTransactions = [
+type Transaction = {
+  id: string;
+  date: string;
+  description: string;
+  amountCents: number;
+  pending: boolean;
+}
+
+const exampleTransactions: Transaction[] = [
   { id: "1", date: "2026-10-01", description: "Publix Store #67", amountCents: -6842, pending: false },
   { id: "2", date: "2026-10-01", description: "Starbucks #1024", amountCents: -625, pending: false },
   { id: "3", date: "2026-10-02", description: "Shell Oil #4821", amountCents: -4238, pending: false },
@@ -246,9 +254,9 @@ app.use((req, res, next)=>{
   res.status(404).json({ error: "Not found"});
 })
 
-app.use((err, req, res, next)=> {
+app.use((err: unknown, req: Request, res: Response, next: NextFunction)=> {
   console.error("Error: ", err);
   res.status(500).json({ error: "Internal server error"});
 })
 
-app.listen(3000, ()=>{console.log("Listening on port 3000")})
+app.listen(3000, ()=>{console.log("Listening on port 3000")});

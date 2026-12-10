@@ -2,7 +2,10 @@
 
 ## Current milestone: 2 (TypeScript and validation)
 
-Next step: Lesson 2.1, convert the server to TypeScript (strict mode, ES modules).
+Next step: Lesson 2.2, validate input with Zod (`POST /transactions`, query params, env vars).
+
+### Milestone 2 so far
+- **2.1 (done 2026-12-08)** Converted to `server.ts`. TypeScript 7 with `tsconfig.json` (strict, `noEmit`; Node 24 strips types and runs `.ts` directly; no ts-node or tsx). Scripts: `npm run dev`, `npm run typecheck`. Typed the error handler (`err: unknown`, Express `Request`/`Response`/`NextFunction`). Added a `Transaction` type on the sample data.
 
 ---
 
@@ -46,6 +49,19 @@ Next step: Lesson 2.1, convert the server to TypeScript (strict mode, ES modules
 ### Async
 - A promise is a value that arrives later (resolved or rejected). `async` functions return promises; `await` pauses only that function, and turns a rejection into a throw.
 
+### TypeScript
+- Types are checked before running (`tsc`) and **erased** when running (Node strips them). Types can't protect against runtime data such as request bodies.
+- Types describe shape, not rules: they can't say "integer", "a valid date" or "not empty". That's validation's job (Zod).
+- Inference describes what you wrote; an explicit type is a contract that catches mistakes.
+- `unknown` is the honest type for something you know nothing about (like a thrown error), and forces a check. `any` turns checking off.
+- Name collisions: Node has global `Request`/`Response` (from `fetch`). Import Express's with `import type`. When an error makes no sense, hover and ask "which X is this?"
+- Reading errors: `file(line,col): error TSxxxx: message`. "No overload matches" means none of a function's call signatures fit what you passed.
+- `tsconfig.json` holds the checker's settings; `package.json` scripts are named shortcuts for commands.
+
+### Layers (from `api/CLAUDE.md`)
+- Core owns the app's own types (`Transaction`) and business logic, and imports from no other layer. API, jobs, adapter and db depend on core, never the reverse.
+- The adapter keeps its own raw provider type (e.g. SimpleFIN's) and translates it into `Transaction`.
+
 ### Data and money
 - Floats are wrong for money (`0.1 + 0.2`). Store integer cents and convert only at the edges: once on the way in, once for display.
 - Put units in names (`amountCents`).
@@ -72,7 +88,11 @@ Next step: Lesson 2.1, convert the server to TypeScript (strict mode, ES modules
 - Request IDs for matching errors to logs (timestamps aren't unique enough).
 - Query values are always strings (`?limit=2` gives `"2"`).
 
+- Type names are singular (`Transaction`); `[]` supplies the plural.
+- Where types live: by **owner layer** (`src/core/`), not a shared `types/` junk drawer.
+
 ## Parked for later milestones
+- When the server grows past one file: move to `src/` with the layer folders, and `Transaction` into `src/core/`.
 - Milestone 2: validate query params (`?limit=abc`, `-1`, `99999`).
 - Milestone 6: a pending transaction missing from the 10-day re-fetch. Did it post under a new ID, or was it cancelled?
 - Milestone 6: sync frequency vs the 24 requests per user per day limit.

@@ -4,7 +4,8 @@ The API is a multi-user backend that syncs bank and credit card transactions fro
 
 - Milestones: `docs/ROADMAP.md`
 - Where Destin left off, and what he's learned: `docs/PROGRESS.md`
-- Design notes: `docs/design/`, named like `03-database-schema.md`
+- Design notes Destin writes before milestones: `docs/design/`, named like `03-database-schema.md`
+- System design study notes (concepts learned so far): `docs/system-design/`
 
 ## Stack (decided)
 

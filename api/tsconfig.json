@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    // Which JavaScript features you can use, and how imports work
+    "target": "esnext",
+    "module": "nodenext",
+    "types": ["node"],
+
+    // How strict the checking is
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+
+    // tsc only checks; Node runs the .ts files by stripping the types
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+
+    // Don't type-check the code inside node_modules
+    "skipLibCheck": true
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules"]
+}

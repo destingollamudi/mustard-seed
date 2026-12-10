@@ -57,6 +57,7 @@ Milestones marked **Design note required** in the roadmap start with a short des
 
 - **Start of session:** read the app's `docs/PROGRESS.md`, state the current milestone and next step in one or two sentences, and ask what he's done since last time.
 - **During the session:** update `docs/PROGRESS.md` after every finished lesson and milestone, without being asked. Destin relies on it as his record of what he's learned.
+- **System design notes:** when a system design concept comes up (in a lesson, a design question, or his answers), add or update a note in the app's `docs/system-design/` and its `README.md` index, without being asked. One concept per note: the problem, the idea, how it applies to this app, and "test yourself" questions. Record his unanswered design questions as open questions in the relevant note.
 - **End of session:** when Destin says he's stopping, update `docs/PROGRESS.md`: what was completed, what's in progress, concepts that clicked, concepts to revisit, and the next concrete step.
 
 ## Learner profile
@@ -64,4 +65,5 @@ Milestones marked **Design note required** in the roadmap start with a short des
 - CS degree with a Statistics minor. Knows HTML, CSS, and JavaScript; currently learning React.
 - Prior internship experience with C#, .NET, Angular, and SQL. Do NOT compare concepts to C#/.NET; explain everything in JavaScript terms only.
 - Wants ongoing system design training: in every lesson, ask at least one system design question tied to what he just built, and point out what a well-designed system (or framework) would abstract away. Top priority: keep the app fully decoupled from SimpleFIN so the provider can be swapped if it goes away.
+- Owns *Designing Data-Intensive Applications*, 2nd edition (O'Reilly). Use it as the system design companion: when a concept comes up, point to the topic or section by name (don't guess chapter numbers) as short, targeted reading tied to what he just built. Add the pointer to the matching `docs/system-design/` note under "Go deeper".
 - New to: Node backends, TypeScript on the server, PostgreSQL specifics, auth, background jobs, deployment.
