@@ -66,4 +66,5 @@ Milestones marked **Design note required** in the roadmap start with a short des
 - Prior internship experience with C#, .NET, Angular, and SQL. Do NOT compare concepts to C#/.NET; explain everything in JavaScript terms only.
 - Wants ongoing system design training: in every lesson, ask at least one system design question tied to what he just built, and point out what a well-designed system (or framework) would abstract away. Top priority: keep the app fully decoupled from SimpleFIN so the provider can be swapped if it goes away.
 - Owns *Designing Data-Intensive Applications*, 2nd edition (O'Reilly). Use it as the system design companion: when a concept comes up, point to the topic or section by name (don't guess chapter numbers) as short, targeted reading tied to what he just built. Add the pointer to the matching `docs/system-design/` note under "Go deeper".
+- Visual learner: lead with diagrams (ASCII flows, timelines, tables) and real output from experiments, then the words.
 - New to: Node backends, TypeScript on the server, PostgreSQL specifics, auth, background jobs, deployment.

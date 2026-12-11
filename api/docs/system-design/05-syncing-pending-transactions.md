@@ -29,6 +29,7 @@ It's cheap, too: one request covers the whole window (see note 04).
 1. A pending transaction is missing from the latest fetch. Did it **post under a new ID**, or was it **cancelled**? Can you tell, and does it matter?
 2. The sync crashes halfway through saving. What state is the database in, and what happens on the next run?
 3. Two syncs for the same user run at the same time. What could go wrong?
+4. Manual transactions (cash spending added by the user with `POST /transactions`) have no provider. What goes in `provider_transaction_id` for them, and does the dedupe key still work? (For the Milestone 3 schema design note.)
 
 ## Test yourself
 

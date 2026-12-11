@@ -51,6 +51,17 @@ Response: { "error": "Internal server error", "requestId": "7f3a91c2" }
 
 The user sends you `7f3a91c2`, and you find the exact log line. Planned for Milestone 9's consistent error format.
 
+## Client errors can explain themselves; server errors can't
+
+Broken JSON used to return 500. But `express.json()` marks its errors with `status: 400` and `expose: true` ("safe to show"). The error handler now checks for that with a type predicate:
+
+```
+4xx + expose: true  → that status, { error: err.message }, no stack dump (it's not your bug)
+anything else       → console.error(err) + generic 500
+```
+
+Two audiences: the client gets a safe message, the log gets every detail.
+
 ## Test yourself
 
 1. Why does 404 vs 500 matter to a client?

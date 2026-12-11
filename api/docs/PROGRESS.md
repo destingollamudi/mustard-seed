@@ -2,10 +2,11 @@
 
 ## Current milestone: 2 (TypeScript and validation)
 
-Next step: Lesson 2.2, validate input with Zod (`POST /transactions`, query params, env vars).
+Next step: Lesson 2.3, validate query params (`?limit`) and environment variables with Zod at startup. Then the Milestone 2 checkpoint questions.
 
 ### Milestone 2 so far
 - **2.1 (done 2026-12-08)** Converted to `server.ts`. TypeScript 7 with `tsconfig.json` (strict, `noEmit`; Node 24 strips types and runs `.ts` directly; no ts-node or tsx). Scripts: `npm run dev`, `npm run typecheck`. Typed the error handler (`err: unknown`, Express `Request`/`Response`/`NextFunction`). Added a `Transaction` type on the sample data.
+- **2.2 (done 2026-12-10)** `POST /transactions` validated with Zod: `TransactionSchema` → `type Transaction = z.infer<...>`, `CreateTransactionSchema = .omit({ id: true })`, `safeParse`. 400 with a slim `{ field, message }` list (via `.map`); 201 with a server-generated `crypto.randomUUID()`. Error handler now uses a type predicate `isClientError(err): err is Error & { status: number; expose: boolean }` so broken JSON returns **400** with its message, while real bugs stay a generic **500** (details only in the log).
 
 ---
 
@@ -46,6 +47,14 @@ Next step: Lesson 2.2, validate input with Zod (`POST /transactions`, query para
 - Two lanes: a throw or `next(err)` skips to the error handlers. Express recognizes an error handler by **4 parameters**.
 - Express 5 catches rejected promises from async routes and passes them to `next(err)`. Express 4 ignored them, so the request hung or Node crashed.
 
+### Validation (Zod)
+- The schema is a real JS object, so it exists at runtime; `z.infer` is a type, erased at runtime. One source of truth, so the type can't drift from the rules.
+- Input shape vs stored shape: the client sends a transaction without `id` (`.omit`); the server adds it.
+- Zod strips unknown keys by default (a client-sent `id` is dropped). Spread order matters: later keys win, so put fields you must control **after** the spread.
+- The server owns identity (`id`, later `userId`): clients must not choose them (mass assignment).
+- Send clients only what they need (`field`, `message`), not Zod internals.
+- Parsing (`express.json()`: bytes → JS value) vs validation (Zod: is the value correct?).
+
 ### Async
 - A promise is a value that arrives later (resolved or rejected). `async` functions return promises; `await` pauses only that function, and turns a rejection into a throw.
 
@@ -56,6 +65,10 @@ Next step: Lesson 2.2, validate input with Zod (`POST /transactions`, query para
 - `unknown` is the honest type for something you know nothing about (like a thrown error), and forces a check. `any` turns checking off.
 - Name collisions: Node has global `Request`/`Response` (from `fetch`). Import Express's with `import type`. When an error makes no sense, hover and ask "which X is this?"
 - Reading errors: `file(line,col): error TSxxxx: message`. "No overload matches" means none of a function's call signatures fit what you passed.
+- Narrowing: `typeof x === "object"`, `x !== null`, `"key" in x`, `instanceof Error` each prove more about an `unknown`.
+- A function returning `boolean` loses the narrowing; a **type predicate** (`err is Shape`) keeps it. TypeScript trusts the predicate, so check every field you promise.
+- `A & B` = has everything from both (intersection); `A | B` = one or the other (union).
+- Built-in types like `Error` are TypeScript's descriptions of JS built-ins, from the ECMAScript spec. JS itself has no types.
 - `tsconfig.json` holds the checker's settings; `package.json` scripts are named shortcuts for commands.
 
 ### Layers (from `api/CLAUDE.md`)
@@ -75,6 +88,9 @@ Next step: Lesson 2.2, validate input with Zod (`POST /transactions`, query para
 - Logs must never contain credentials, tokens, request bodies or financial details. Log `req.path`, not the full URL.
 - Keep slow or unreliable work (like shipping logs) out of the request path.
 - 500 responses: log details on the server, send a generic message to the client.
+- Errors have two audiences: the client gets a safe message, the log gets the details. Client errors (4xx, `expose: true`) may show their message; server errors never do. Don't dump stack traces for 4xx (noise).
+- Request bodies arrive in chunks (`data` events, then `end`). TCP keeps them in order; `express.json()` waits for all of them. HTTP/1.1 and 2 run on TCP; HTTP/3 on QUIC/UDP, avoiding head-of-line blocking. TLS is its own layer. (Note 11)
+- Encryption in transit (TLS) vs at rest (stored secrets, key kept separately). Encrypt what you need back (Access URLs); hash what you only check (passwords). (Note 12)
 
 ---
 
@@ -89,11 +105,15 @@ Next step: Lesson 2.2, validate input with Zod (`POST /transactions`, query para
 - Query values are always strings (`?limit=2` gives `"2"`).
 
 - Type names are singular (`Transaction`); `[]` supplies the plural.
+- `curl -d` sends `Content-Type: application/x-www-form-urlencoded` by default, so `express.json()` skips it. Add `-H "Content-Type: application/json"`.
+- Why the server generates IDs: not just uniqueness, mainly **trust**.
+- `express.json()` collects **body** chunks (not headers), only for `Content-Type: application/json`.
 - Where types live: by **owner layer** (`src/core/`), not a shared `types/` junk drawer.
 
 ## Parked for later milestones
 - When the server grows past one file: move to `src/` with the layer folders, and `Transaction` into `src/core/`.
 - Milestone 2: validate query params (`?limit=abc`, `-1`, `99999`).
+- Milestone 2/9: body size limits (`express.json({ limit })`, default 100kb). What stops a 10 GB body?
 - Milestone 6: a pending transaction missing from the 10-day re-fetch. Did it post under a new ID, or was it cancelled?
 - Milestone 6: sync frequency vs the 24 requests per user per day limit.
 - Milestone 8: disable the `X-Powered-By` header.

@@ -16,6 +16,8 @@ These are different from `../design/`. Those are the design notes **you** write 
 | 08 | [Logging](08-logging.md) | Never log secrets or personal data; keep slow work out of the request path | M1 |
 | 09 | [Trust boundaries and validation](09-trust-boundaries-and-validation.md) | Types vanish at runtime; validate everything that enters from outside | M2 |
 | 10 | [Frameworks and dependencies](10-frameworks-and-dependencies.md) | Frameworks do plumbing, your code owns meaning; know which dependencies you're coupled to | M1 |
+| 11 | [How HTTP travels](11-how-http-travels.md) | Bodies arrive in chunks; TCP orders bytes; TLS is its own layer; HTTP/3 uses QUIC to avoid head-of-line blocking | M2 |
+| 12 | [Encryption in transit and at rest](12-encryption-in-transit-and-at-rest.md) | TLS protects data traveling; encrypt stored secrets with a separate key; hash what you never need back | M2 |
 
 New notes get added here as new concepts come up.
 

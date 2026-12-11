@@ -41,6 +41,21 @@ It's the same idea as money conversion: **check once at the edge, then the insid
 
 APIs change, have bugs, and return error shapes you didn't expect. If SimpleFIN suddenly sends `amount: null`, you want a clear error **at the boundary**, not a corrupted balance three layers deep.
 
+## The server owns identity (mass assignment)
+
+A client that can set `id` (or later `userId`, `isAdmin`) can collide with or overwrite other records. Defenses in this app:
+- The create schema omits `id` (`.omit({ id: true })`), and Zod **strips unknown keys** by default.
+- Spread order: `{ ...data, id: uuid }` so the server's value always wins.
+
+## Parsing vs validation
+
+| Step | Question | Tool | Failure |
+|---|---|---|---|
+| Parsing | can these bytes become a JS value? | `express.json()` | broken JSON → 400 |
+| Validation | is that value a valid transaction? | Zod | wrong shape → 400 |
+
+No `Content-Type: application/json` means parsing is skipped and `req.body` is `undefined`.
+
 ## Test yourself
 
 1. Why can't a `Transaction` type protect you from a bad request body?
