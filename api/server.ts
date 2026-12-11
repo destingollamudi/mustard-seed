@@ -1,12 +1,17 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
 
-type Transaction = {
-  id: string;
-  date: string;
-  description: string;
-  amountCents: number;
-  pending: boolean;
-}
+const TransactionSchema = z.object({
+  id: z.string().min(1),
+  date: z.iso.date(),
+  description: z.string().min(1),
+  amountCents: z.int(),
+  pending: z.boolean()
+});
+
+type Transaction = z.infer<typeof TransactionSchema>;
+
+const CreateTransactionSchema = TransactionSchema.omit({ id: true });
 
 const exampleTransactions: Transaction[] = [
   { id: "1", date: "2026-10-01", description: "Publix Store #67", amountCents: -6842, pending: false },
@@ -223,6 +228,7 @@ async function getBalance(){
 }
 
 const app = express();
+app.use(express.json())
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -231,6 +237,25 @@ app.use((req, res, next) => {
     console.log(`${req.method} ${req.path} ${res.statusCode} ${duration}ms`);
   });
   next();
+})
+
+app.post('/transactions', (req, res) => {
+  const result = CreateTransactionSchema.safeParse(req.body);
+  if (!result.success){
+    res.status(400).json({
+      errors: result.error.issues.map((issue) => ({
+        field: issue.path[0],
+        message: issue.message
+      }))
+    });
+  } else {
+    const transaction = {
+      id: crypto.randomUUID(),
+      ...result.data
+    }
+    exampleTransactions.push(transaction);
+    res.status(201).json(transaction);
+  }
 })
 
 app.get('/boom', (req, res) => {
@@ -254,9 +279,22 @@ app.use((req, res, next)=>{
   res.status(404).json({ error: "Not found"});
 })
 
+type ClientError = Error & { status: number; expose: boolean };
+
+function isClientError(err: unknown): err is ClientError {
+  return err instanceof Error 
+    && "status" in err && typeof err.status === "number"
+    && "expose" in err && err.expose === true
+}
+
 app.use((err: unknown, req: Request, res: Response, next: NextFunction)=> {
-  console.error("Error: ", err);
-  res.status(500).json({ error: "Internal server error"});
+  if (isClientError(err) && err.status <= 499 && err.status >= 400){
+    res.status(err.status).json({ error: err.message });
+  }
+  else {
+    console.error("Error: ", err);
+    res.status(500).json({ error: "Internal server error"});
+  }
 })
 
 app.listen(3000, ()=>{console.log("Listening on port 3000")});
