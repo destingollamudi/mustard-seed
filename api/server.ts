@@ -230,6 +230,16 @@ async function getBalance(){
 const app = express();
 app.use(express.json())
 
+function sendValidationError(res: Response, error: z.ZodError): void {
+  res.status(400).json({
+    error: "Invalid request",
+    errors: error.issues.map((issue) => ({
+      field: issue.path[0],
+      message: issue.message
+    }))
+  });
+}
+
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', ()=>{
@@ -242,12 +252,7 @@ app.use((req, res, next) => {
 app.post('/transactions', (req, res) => {
   const result = CreateTransactionSchema.safeParse(req.body);
   if (!result.success){
-    res.status(400).json({
-      errors: result.error.issues.map((issue) => ({
-        field: issue.path[0],
-        message: issue.message
-      }))
-    });
+    sendValidationError(res, result.error);
   } else {
     const transaction = {
       id: crypto.randomUUID(),
@@ -271,8 +276,18 @@ app.get('/health', (req, res) => {
   res.json({ ok: true });
 })
 
+const TransactionQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20)
+})
+
 app.get('/transactions', (req, res) => {
-  res.json(exampleTransactions);
+  const result = TransactionQuerySchema.safeParse(req.query);
+  if (!result.success){
+    sendValidationError(res, result.error);
+  } else {
+    res.json(exampleTransactions.slice(0, result.data.limit));
+  }
+
 })
 
 app.use((req, res, next)=>{

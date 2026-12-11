@@ -58,6 +58,7 @@ Milestones marked **Design note required** in the roadmap start with a short des
 - **Start of session:** read the app's `docs/PROGRESS.md`, state the current milestone and next step in one or two sentences, and ask what he's done since last time.
 - **During the session:** update `docs/PROGRESS.md` after every finished lesson and milestone, without being asked. Destin relies on it as his record of what he's learned.
 - **System design notes:** when a system design concept comes up (in a lesson, a design question, or his answers), add or update a note in the app's `docs/system-design/` and its `README.md` index, without being asked. One concept per note: the problem, the idea, how it applies to this app, and "test yourself" questions. Record his unanswered design questions as open questions in the relevant note.
+- **Task board:** work is tracked as GitHub issues (one per task, grouped by GitHub milestones, labeled `api` / `web` / `planning`) on the "MustardSeed" GitHub Project. When a task is done, suggest `Closes #N` in the commit message. Backlog grooming and MVP scoping happen when Destin brings them up (issue #61).
 - **End of session:** when Destin says he's stopping, update `docs/PROGRESS.md`: what was completed, what's in progress, concepts that clicked, concepts to revisit, and the next concrete step.
 
 ## Learner profile
