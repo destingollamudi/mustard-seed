@@ -56,8 +56,28 @@ A client that can set `id` (or later `userId`, `isAdmin`) can collide with or ov
 
 No `Content-Type: application/json` means parsing is skipped and `req.body` is `undefined`.
 
+## Query strings are text; JSON has types
+
+```
+URL:   /transactions?limit=5        → req.query.limit is "5"  (string, always)
+JSON:  {"amountCents": -450}        → req.body.amountCents is -450 (number)
+       {"amountCents": "-450"}      → a string: a client bug, so reject it
+```
+
+A URL has no types, so every query value arrives as a string (or an array, for `?limit=1&limit=2`) and **must** be converted. JSON can tell `5` from `"5"`, so body fields must **not** be coerced: a wrong type there is a client bug that deserves a 400.
+
+## Be strict in what you accept
+
+`z.coerce.number()` calls JavaScript's `Number()`, which quietly accepts `"0x5"` (5), `"1e1"` (10) and `""` (0). Whatever your API accepts, some client will eventually depend on (**Hyrum's law**). Loosening a rule later is easy; tightening it breaks those clients. So for `?limit`, check the text first (`/^\d+$/`), then convert, then apply the number rules:
+
+```
+string ──regex: digits only──► transform(Number) ──pipe──► int, 1..100 ──► default 20 if missing
+```
+
 ## Test yourself
 
 1. Why can't a `Transaction` type protect you from a bad request body?
 2. Give two things a type can't express that validation can.
 3. List this app's trust boundaries. Which one is easiest to forget?
+4. Why does `?limit` need converting from a string while `amountCents` in a JSON body must not be?
+5. What does `Number("")` return, and why does that make `z.coerce.number()` risky for query params?

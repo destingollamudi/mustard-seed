@@ -2,11 +2,12 @@
 
 ## Current milestone: 2 (TypeScript and validation)
 
-Next step: Lesson 2.3, validate query params (`?limit`) and environment variables with Zod at startup. Then the Milestone 2 checkpoint questions.
+Next step: Lesson 2.3, second half: validate environment variables with Zod at startup (fail fast). Then the Milestone 2 checkpoint questions.
 
 ### Milestone 2 so far
 - **2.1 (done 2026-12-08)** Converted to `server.ts`. TypeScript 7 with `tsconfig.json` (strict, `noEmit`; Node 24 strips types and runs `.ts` directly; no ts-node or tsx). Scripts: `npm run dev`, `npm run typecheck`. Typed the error handler (`err: unknown`, Express `Request`/`Response`/`NextFunction`). Added a `Transaction` type on the sample data.
 - **2.2 (done 2026-12-10)** `POST /transactions` validated with Zod: `TransactionSchema` → `type Transaction = z.infer<...>`, `CreateTransactionSchema = .omit({ id: true })`, `safeParse`. 400 with a slim `{ field, message }` list (via `.map`); 201 with a server-generated `crypto.randomUUID()`. Error handler now uses a type predicate `isClientError(err): err is Error & { status: number; expose: boolean }` so broken JSON returns **400** with its message, while real bugs stay a generic **500** (details only in the log).
+- **2.3a (done 2026-12-14)** `GET /transactions?limit` validated with Zod: string → `regex(/^\d+$/)` → `transform(Number)` → `pipe(int, min 1, max 100)` → `default(20)`, with readable messages. Replaced the first version (`z.coerce.number()`), which accepted `0x5`, `1e1` and `""`. Shared `sendValidationError(res, error)` for both 400s. Refactored all handlers to early returns. Commits `e828c31`, `6d813f1`.
 
 ---
 
@@ -54,6 +55,14 @@ Next step: Lesson 2.3, validate query params (`?limit`) and environment variable
 - The server owns identity (`id`, later `userId`): clients must not choose them (mass assignment).
 - Send clients only what they need (`field`, `message`), not Zod internals.
 - Parsing (`express.json()`: bytes → JS value) vs validation (Zod: is the value correct?).
+- Query values are always strings (a URL has no types); JSON keeps types. So convert `?limit`, but never coerce body fields: a string `"-450"` for `amountCents` is a client bug → 400. (Note 09)
+- `z.coerce.number()` is `Number()` underneath: `""` → 0, `"0x5"` → 5, `"1e1"` → 10. Check the text first (regex), then convert, then `pipe` into number rules.
+- Be strict in what you accept: clients come to depend on whatever you allow (Hyrum's law).
+
+### Code style and git
+- Early return: handle the error case, `return`, and let the happy path sit unindented below. Guards stay flat as checks pile up.
+- One concern per commit: stage specific files (`git add <file>`) or chunks (`git add -p`), not `git add .`.
+- Run it, don't just type-check it: `/^d+$/` (missing `\`) passed `tsc` but rejected every valid limit. Types can't see what a regex means.
 
 ### Async
 - A promise is a value that arrives later (resolved or rejected). `async` functions return promises; `await` pauses only that function, and turns a rejection into a throw.
@@ -108,11 +117,11 @@ Next step: Lesson 2.3, validate query params (`?limit`) and environment variable
 - `curl -d` sends `Content-Type: application/x-www-form-urlencoded` by default, so `express.json()` skips it. Add `-H "Content-Type: application/json"`.
 - Why the server generates IDs: not just uniqueness, mainly **trust**.
 - `express.json()` collects **body** chunks (not headers), only for `Content-Type: application/json`.
+- Regex: a plain letter matches itself (`d`); `\d` is the digit class. Same backslash idea as `\n` in a string.
 - Where types live: by **owner layer** (`src/core/`), not a shared `types/` junk drawer.
 
 ## Parked for later milestones
 - When the server grows past one file: move to `src/` with the layer folders, and `Transaction` into `src/core/`.
-- Milestone 2: validate query params (`?limit=abc`, `-1`, `99999`).
 - Milestone 2/9: body size limits (`express.json({ limit })`, default 100kb). What stops a 10 GB body?
 - Milestone 6: a pending transaction missing from the 10-day re-fetch. Did it post under a new ID, or was it cancelled?
 - Milestone 6: sync frequency vs the 24 requests per user per day limit.

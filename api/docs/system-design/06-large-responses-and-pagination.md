@@ -51,3 +51,8 @@ Milestone 9 (`09-api-contract.md`): cursor-based `GET /v1/transactions` that ret
 1. Why is `JSON.stringify` on a huge array a problem for *other* users?
 2. What's the difference between filtering and pagination?
 3. Explain the duplicate and skipped-row problems with page numbers, and how a cursor avoids them.
+
+## Open questions
+
+- (Lesson 2.3) `GET /transactions` uses `default(20)` and `max(100)`. Who should own those numbers, the server or each client? What goes wrong if clients can ask for any value?
+- (Lesson 2.3) With only `?limit`, a client gets the first N transactions. What would a response need to include so a client can fetch the next page? (Milestone 9.)
