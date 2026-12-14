@@ -230,6 +230,8 @@ async function getBalance(){
 const app = express();
 app.use(express.json())
 
+// Helpers and schemas
+
 function sendValidationError(res: Response, error: z.ZodError): void {
   res.status(400).json({
     error: "Invalid request",
@@ -239,6 +241,30 @@ function sendValidationError(res: Response, error: z.ZodError): void {
     }))
   });
 }
+
+type ClientError = Error & { status: number; expose: boolean };
+
+function isClientError(err: unknown): err is ClientError {
+  return err instanceof Error 
+    && "status" in err && typeof err.status === "number"
+    && "expose" in err && err.expose === true
+}
+
+const TransactionQuerySchema = z.object({
+  limit: z
+    .string()
+    .regex(/^\d+$/, "Limit must contain only digits")
+    .transform(Number)
+    .pipe(
+      z
+      .number()
+      .int()
+      .min(1, "Limit must be at least 1")
+      .max(100, "Limit must be at most 100")
+    )
+    .default(20)
+    
+})
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -253,14 +279,14 @@ app.post('/transactions', (req, res) => {
   const result = CreateTransactionSchema.safeParse(req.body);
   if (!result.success){
     sendValidationError(res, result.error);
-  } else {
-    const transaction = {
-      id: crypto.randomUUID(),
-      ...result.data
-    }
-    exampleTransactions.push(transaction);
-    res.status(201).json(transaction);
+    return;
+  } 
+  const transaction = {
+    id: crypto.randomUUID(),
+    ...result.data
   }
+  exampleTransactions.push(transaction);
+  res.status(201).json(transaction);
 })
 
 app.get('/boom', (req, res) => {
@@ -276,40 +302,26 @@ app.get('/health', (req, res) => {
   res.json({ ok: true });
 })
 
-const TransactionQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(20)
-})
-
 app.get('/transactions', (req, res) => {
   const result = TransactionQuerySchema.safeParse(req.query);
   if (!result.success){
     sendValidationError(res, result.error);
-  } else {
-    res.json(exampleTransactions.slice(0, result.data.limit));
+    return;
   }
-
+  res.json(exampleTransactions.slice(0, result.data.limit));
 })
 
 app.use((req, res, next)=>{
   res.status(404).json({ error: "Not found"});
 })
 
-type ClientError = Error & { status: number; expose: boolean };
-
-function isClientError(err: unknown): err is ClientError {
-  return err instanceof Error 
-    && "status" in err && typeof err.status === "number"
-    && "expose" in err && err.expose === true
-}
-
 app.use((err: unknown, req: Request, res: Response, next: NextFunction)=> {
   if (isClientError(err) && err.status <= 499 && err.status >= 400){
     res.status(err.status).json({ error: err.message });
+    return;
   }
-  else {
-    console.error("Error: ", err);
-    res.status(500).json({ error: "Internal server error"});
-  }
+  console.error("Error: ", err);
+  res.status(500).json({ error: "Internal server error"});
 })
 
 app.listen(3000, ()=>{console.log("Listening on port 3000")});
