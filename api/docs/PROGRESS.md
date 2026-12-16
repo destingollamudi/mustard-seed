@@ -1,13 +1,15 @@
 # Progress
 
-## Current milestone: 2 (TypeScript and validation)
+## Current milestone: 3 (PostgreSQL with raw SQL)
 
-Next step: Lesson 2.3, second half: validate environment variables with Zod at startup (fail fast). Then the Milestone 2 checkpoint questions.
+Next step: clean up `.env.example` to just `PORT=3000`, then commit Lesson 2.3b plus note 06. Then start Milestone 3 (check the roadmap for whether it needs a design note first).
 
-### Milestone 2 so far
+### Milestone 2: TypeScript and validation (finished 2026-12-15)
 - **2.1 (done 2026-12-08)** Converted to `server.ts`. TypeScript 7 with `tsconfig.json` (strict, `noEmit`; Node 24 strips types and runs `.ts` directly; no ts-node or tsx). Scripts: `npm run dev`, `npm run typecheck`. Typed the error handler (`err: unknown`, Express `Request`/`Response`/`NextFunction`). Added a `Transaction` type on the sample data.
 - **2.2 (done 2026-12-10)** `POST /transactions` validated with Zod: `TransactionSchema` → `type Transaction = z.infer<...>`, `CreateTransactionSchema = .omit({ id: true })`, `safeParse`. 400 with a slim `{ field, message }` list (via `.map`); 201 with a server-generated `crypto.randomUUID()`. Error handler now uses a type predicate `isClientError(err): err is Error & { status: number; expose: boolean }` so broken JSON returns **400** with its message, while real bugs stay a generic **500** (details only in the log).
 - **2.3a (done 2026-12-14)** `GET /transactions?limit` validated with Zod: string → `regex(/^\d+$/)` → `transform(Number)` → `pipe(int, min 1, max 100)` → `default(20)`, with readable messages. Replaced the first version (`z.coerce.number()`), which accepted `0x5`, `1e1` and `""`. Shared `sendValidationError(res, error)` for both 400s. Refactored all handlers to early returns. Commits `e828c31`, `6d813f1`.
+- **2.3b (done 2026-12-15)** Env vars validated with Zod at startup: `process.loadEnvFile('.env')` (built-in, no `dotenv`), `EnvSchema = z.object({ PORT: coerce int 1..65535, default 3000 })`, `safeParse(process.env)`, exit `1` on failure, `listen(result.data.PORT)`. Bugs found and fixed along the way: passed `process.env.PORT` (a string) to an object schema, so every port failed; used the raw `process.env.PORT` instead of `result.data`; failure exited with code 0.
+- **Milestone 2 checkpoint (passed 2026-12-15):** types vanish at runtime, so request data needs runtime validation; floats can't store decimal cents exactly, so money is integer cents.
 
 ---
 
@@ -104,6 +106,9 @@ Next step: Lesson 2.3, second half: validate environment variables with Zod at s
 ---
 
 ## Revisit
+- **Why bad config exits but a bad body gets a 400** (teach-back answer was "no port, no process"). The real reason: bad config breaks *every* request and only the operator can fix it; a bad body is one client's mistake, and other requests are fine. It would exit even if `PORT` were fine and `DATABASE_URL` were broken.
+- Floats: not "inaccurate" in general. Binary can't represent decimal fractions like `0.1` exactly, so sums drift (`0.1 + 0.2 = 0.30000000000000004`). Integers are exact up to `Number.MAX_SAFE_INTEGER`.
+- Runtime validation is **schema validation** (Zod); a regex is just one tool inside it.
 - HTTP message parts: the **first line** comes before the headers.
 - `req.url` includes the query string (raw Node); Express splits it into `req.path` and `req.query`.
 - 405 vs 404: a route that exists but doesn't accept the method. Express still returns 404 by default.
@@ -125,5 +130,6 @@ Next step: Lesson 2.3, second half: validate environment variables with Zod at s
 - Milestone 2/9: body size limits (`express.json({ limit })`, default 100kb). What stops a 10 GB body?
 - Milestone 6: a pending transaction missing from the 10-day re-fetch. Did it post under a new ID, or was it cancelled?
 - Milestone 6: sync frequency vs the 24 requests per user per day limit.
+- Milestone 3 (when `DATABASE_URL` arrives): print Zod's issues (`z.prettifyError`, `console.error`) instead of the hardcoded PORT message; move the env check to right after the imports, before the DB connects; `loadEnvFile('.env')` throws if there's no file (real servers set variables directly), so look at `node --env-file-if-exists`.
 - Milestone 8: disable the `X-Powered-By` header.
 - Milestone 9: cursor pagination and filtering; consistent error format with request IDs.

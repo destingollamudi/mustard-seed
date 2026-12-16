@@ -46,13 +46,28 @@ If a pending transaction disappears, everything shifts *up* instead, and a row i
 
 Milestone 9 (`09-api-contract.md`): cursor-based `GET /v1/transactions` that returns only what changed since the last cursor (added, modified, removed).
 
+## Would threads fix it? (Go and others)
+
+Threads only fix the **CPU** part. A huge response also costs memory, bandwidth and database work, which every language shares.
+
+| Cost | Node (one thread) | Go (many threads) |
+|---|---|---|
+| CPU (encoding JSON) | blocks every request | uses one core; others keep going |
+| Memory | shared heap | shared heap |
+| Bandwidth, DB work | finite | finite |
+
+One huge request: Go copes, Node freezes. Fifty huge requests at once: Go runs out of memory and the OS kills the process, so everyone is down anyway. Limits and pagination are the fix in every language. Node's extra tools for CPU-heavy work: `worker_threads`, several processes (one per core), streaming responses.
+
+Go deeper (DDIA): response time and percentiles (tail latency), in the chapter on nonfunctional requirements.
+
 ## Test yourself
 
 1. Why is `JSON.stringify` on a huge array a problem for *other* users?
 2. What's the difference between filtering and pagination?
 3. Explain the duplicate and skipped-row problems with page numbers, and how a cursor avoids them.
+4. Why doesn't switching to a multi-threaded language like Go remove the need for a `limit`?
 
 ## Open questions
 
-- (Lesson 2.3) `GET /transactions` uses `default(20)` and `max(100)`. Who should own those numbers, the server or each client? What goes wrong if clients can ask for any value?
+- ~~(Lesson 2.3) Who should own `default(20)` and `max(100)`?~~ **Answered:** the server owns the range and the default; the client only chooses within it. Client-side checks are politeness, not enforcement (`curl` skips them). Whoever pays the cost sets the limit: a huge `limit` costs the client nothing but costs the server memory and event-loop time, which every other user waits on.
 - (Lesson 2.3) With only `?limit`, a client gets the first N transactions. What would a response need to include so a client can fetch the next page? (Milestone 9.)

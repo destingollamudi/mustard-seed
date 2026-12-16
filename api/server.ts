@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
+process.loadEnvFile('.env');
 
 const TransactionSchema = z.object({
   id: z.string().min(1),
@@ -257,13 +258,22 @@ const TransactionQuerySchema = z.object({
     .transform(Number)
     .pipe(
       z
-      .number()
       .int()
       .min(1, "Limit must be at least 1")
       .max(100, "Limit must be at most 100")
     )
     .default(20)
     
+})
+
+const EnvSchema = z.object({
+  PORT: z
+    .coerce
+    .number()
+    .int()
+    .min(1)
+    .max(65535)
+    .default(3000)
 })
 
 app.use((req, res, next) => {
@@ -324,4 +334,11 @@ app.use((err: unknown, req: Request, res: Response, next: NextFunction)=> {
   res.status(500).json({ error: "Internal server error"});
 })
 
-app.listen(3000, ()=>{console.log("Listening on port 3000")});
+const result = EnvSchema.safeParse(process.env);
+if (!result.success){
+  console.log('PORT variable must be a number between 1 and 65535!');
+  process.exit(1);
+} else {
+  app.listen(result.data.PORT, ()=>{console.log("listening on port", result.data.PORT)});
+}
+

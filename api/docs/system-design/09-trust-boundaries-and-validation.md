@@ -74,6 +74,18 @@ A URL has no types, so every query value arrives as a string (or an array, for `
 string ──regex: digits only──► transform(Number) ──pipe──► int, 1..100 ──► default 20 if missing
 ```
 
+## Config: fail fast at startup
+
+Environment variables cross a trust boundary too: all strings, maybe missing. Check them **once, before the server starts**, and exit with code `1` if any is wrong.
+
+| | Bad request body | Bad config |
+|---|---|---|
+| Whose mistake? | one client | whoever deployed the server |
+| Who is affected? | that one request | **every** request |
+| Response | `400`, keep serving others | log the problem, `process.exit(1)` |
+
+Exit code `1` matters: code `0` means "success", so a deploy tool would think a broken start went fine. Validation can't catch everything, though: it proves `PORT=5000` is a valid port, not that the port is **free** (macOS AirPlay already uses 5000, so `listen` fails with `EADDRINUSE`). Some errors only show up when you actually try.
+
 ## Test yourself
 
 1. Why can't a `Transaction` type protect you from a bad request body?
@@ -81,3 +93,9 @@ string ──regex: digits only──► transform(Number) ──pipe──► i
 3. List this app's trust boundaries. Which one is easiest to forget?
 4. Why does `?limit` need converting from a string while `amountCents` in a JSON body must not be?
 5. What does `Number("")` return, and why does that make `z.coerce.number()` risky for query params?
+6. Why does bad config exit the process while a bad body gets a 400? (Hint: not "no port, no process". What if `PORT` is fine but `DATABASE_URL` is broken?)
+7. Why must a failed startup exit with code `1`, not `0`?
+
+## Open questions
+
+- (Lesson 2.3b) Should a server with a missing `DATABASE_URL` refuse to start, or start and report "unhealthy"? What does each do to a deploy that rolls out a broken config?
